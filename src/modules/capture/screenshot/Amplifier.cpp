@@ -173,7 +173,7 @@ void AmplifierWidget::paintEvent(QPaintEvent*)
     int y = preview.y() + preview.height() + padding;
     const QPoint globalPosition = QCursor::pos();
     painter.setPen(Qt::white);
-    painter.drawText(QRect(left, y, contentWidth, rowHeight_), Qt::AlignCenter,
+    painter.drawText(QRect(left, y, contentWidth, rowHeight_), Qt::AlignLeft | Qt::AlignVCenter,
                      QStringLiteral("X %1   Y %2").arg(globalPosition.x()).arg(globalPosition.y()));
     y += rowHeight_ + gap;
 
@@ -181,27 +181,27 @@ void AmplifierWidget::paintEvent(QPaintEvent*)
     const QString colorText = getCursorPointColor();
     const int colorTextWidth = painter.fontMetrics().horizontalAdvance(colorText);
     const int colorInset = swatchSize + 2 * gap;
-    const int colorLeft = left + (contentWidth - colorInset - colorTextWidth) / 2;
+    const int colorLeft = left;
     const QRectF swatch(colorLeft, y + (rowHeight_ - swatchSize) / 2.0, swatchSize, swatchSize);
     painter.setPen(QPen(border, 1));
     painter.setBrush(cursorPointColor_);
     painter.drawRoundedRect(swatch, Util::scaleSize(4), Util::scaleSize(4));
     painter.setPen(Qt::white);
     painter.drawText(QRect(colorLeft + colorInset, y, colorTextWidth, rowHeight_),
-                     Qt::AlignCenter, colorText);
+                     Qt::AlignLeft | Qt::AlignVCenter, colorText);
     y += rowHeight_ + gap;
 
     const int keyWidth = painter.fontMetrics().horizontalAdvance(QStringLiteral("ALT")) + Util::scaleSize(8);
     const QString mode = modeText(useOpenCVMode_);
     const int modeWidth = painter.fontMetrics().horizontalAdvance(mode);
-    const int modeLeft = left + (contentWidth - modeWidth - 2 * gap - keyWidth) / 2;
+    const int modeLeft = left;
     const QRectF keycap(modeLeft + modeWidth + 2 * gap, y, keyWidth, rowHeight_);
     painter.setPen(QPen(border, 1));
     painter.setBrush(keyBackground);
     painter.drawRoundedRect(keycap, Util::scaleSize(5), Util::scaleSize(5));
     painter.setPen(Qt::white);
     painter.drawText(keycap, Qt::AlignCenter, QStringLiteral("ALT"));
-    painter.drawText(QRect(modeLeft, y, modeWidth, rowHeight_), Qt::AlignCenter, mode);
+    painter.drawText(QRect(modeLeft, y, modeWidth, rowHeight_), Qt::AlignLeft | Qt::AlignVCenter, mode);
     painter.setClipping(false);
     painter.setPen(QPen(border, 1));
     painter.setBrush(Qt::NoBrush);
