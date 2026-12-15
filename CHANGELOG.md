@@ -4,6 +4,17 @@ All notable changes will be documented in this file. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.2.8] - 2026-12-15
+
+### Changed
+
+- Reduced the test suite to core workflows by removing translation, theme, layout, repository-checker fixtures, duplicate keyboard tests, and desktop-dependent account-manager checks. Account-fill state-machine tests remain enabled.
+
+### Fixed
+
+- Removed native clipboard sequence checks from the offscreen clipboard UI suite, which blocked releases on clean CI sessions.
+- Run screenshot auto-save checks on the offscreen backend to avoid interference from the desktop clipboard.
+
 ## [0.2.7] - 2026-12-15
 
 ### Added

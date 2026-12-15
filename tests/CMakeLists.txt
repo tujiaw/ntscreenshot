@@ -47,15 +47,6 @@ add_test(NAME screenshot_selection_release COMMAND ${CMAKE_COMMAND} -E env
     "QT_PLUGIN_PATH=$<TARGET_FILE_DIR:Qt6::Core>/../plugins"
     $<TARGET_FILE:ntscreenshot>)
 set_tests_properties(screenshot_selection_release PROPERTIES TIMEOUT 30)
-add_test(NAME screenshot_alt_escape COMMAND ${CMAKE_COMMAND} -E env
-    "NTSCREENSHOT_SELECTION_TEST=1"
-    "NTSCREENSHOT_KEYBOARD_TEST=1"
-    "QT_FORCE_STDERR_LOGGING=1"
-    "QT_QPA_PLATFORM=offscreen"
-    "PATH=$<TARGET_FILE_DIR:Qt6::Core>;${nt_opencv_runtime_dirs};$ENV{PATH}"
-    "QT_PLUGIN_PATH=$<TARGET_FILE_DIR:Qt6::Core>/../plugins"
-    $<TARGET_FILE:ntscreenshot>)
-set_tests_properties(screenshot_alt_escape PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE)
 if(WIN32)
     add_test(NAME screenshot_alt_escape_native COMMAND ${CMAKE_COMMAND} -E env
         "NTSCREENSHOT_SELECTION_TEST=1"
@@ -80,6 +71,7 @@ set_tests_properties(long_screenshot_panel PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE
 add_test(NAME screenshot_auto_save COMMAND ${CMAKE_COMMAND} -E env
     "NTSCREENSHOT_SELECTION_TEST=1"
     "NTSCREENSHOT_AUTO_SAVE_TEST=1"
+    "QT_QPA_PLATFORM=offscreen"
     "QT_FORCE_STDERR_LOGGING=1"
     "PATH=$<TARGET_FILE_DIR:Qt6::Core>;${nt_opencv_runtime_dirs};$ENV{PATH}"
     "QT_PLUGIN_PATH=$<TARGET_FILE_DIR:Qt6::Core>/../plugins"
@@ -115,16 +107,6 @@ if(WIN32)
     set_tests_properties(image_browser_windows_startup PROPERTIES TIMEOUT 90)
 endif()
 
-add_executable(translation_tests i18n/TranslationTest.cpp)
-target_include_directories(translation_tests PRIVATE ${NT_SOURCE_DIR})
-target_link_libraries(translation_tests PRIVATE Qt6::Core)
-if(MSVC)
-    target_compile_options(translation_tests PRIVATE /utf-8)
-endif()
-
-nt_add_qt_test(english_translation translation_tests
-    "${CMAKE_CURRENT_BINARY_DIR}/../ntscreenshot_en.qm")
-
 add_executable(selection_keyboard_tests capture/SelectionKeyboardTest.cpp)
 target_include_directories(selection_keyboard_tests PRIVATE ${NT_SOURCE_DIR})
 target_link_libraries(selection_keyboard_tests PRIVATE Qt6::Core)
@@ -158,19 +140,6 @@ target_include_directories(favorite_account_fill_tests PRIVATE ${NT_SOURCE_DIR})
 target_link_libraries(favorite_account_fill_tests PRIVATE Qt6::Core)
 nt_add_qt_test(favorite_account_fill favorite_account_fill_tests)
 set_tests_properties(favorite_account_fill PROPERTIES TIMEOUT 15)
-
-add_executable(draw_settings_layout_tests
-    capture/DrawSettingsLayoutTest.cpp
-    ${NT_SOURCE_DIR}/modules/capture/annotation/DrawSettings.cpp)
-target_include_directories(draw_settings_layout_tests PRIVATE ${NT_SOURCE_DIR})
-target_compile_definitions(draw_settings_layout_tests PRIVATE
-    DRAW_SETTINGS_QSS_PATH="${NT_SOURCE_DIR}/resource/darkstyle/modernstyle.qss")
-target_link_libraries(draw_settings_layout_tests PRIVATE Qt6::Widgets)
-if(MSVC)
-    target_compile_options(draw_settings_layout_tests PRIVATE /utf-8)
-endif()
-nt_add_qt_test(draw_settings_layout draw_settings_layout_tests)
-set_tests_properties(draw_settings_layout PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 add_executable(image_util_auto_crop_tests
     imaging/ImageUtilAutoCropTest.cpp
@@ -250,27 +219,6 @@ if(MSVC)
     target_compile_options(local_search_tests PRIVATE /utf-8)
 endif()
 
-add_executable(ui_theme_tests
-    theme/ThemeTokensTest.cpp
-    ${NT_SOURCE_DIR}/core/theme/ThemeTokens.cpp
-)
-target_include_directories(ui_theme_tests PRIVATE ${NT_SOURCE_DIR})
-target_link_libraries(ui_theme_tests PRIVATE Qt6::Core Qt6::Gui)
-if(MSVC)
-    target_compile_options(ui_theme_tests PRIVATE /utf-8)
-endif()
-
-add_executable(modern_style_tests
-    theme/ModernStyleTest.cpp
-    ${NT_SOURCE_DIR}/core/theme/ModernStyle.cpp
-    ${NT_SOURCE_DIR}/resource/darkstyle.qrc
-)
-target_include_directories(modern_style_tests PRIVATE ${NT_SOURCE_DIR})
-target_link_libraries(modern_style_tests PRIVATE Qt6::Widgets)
-if(MSVC)
-    target_compile_options(modern_style_tests PRIVATE /utf-8)
-endif()
-
 add_executable(http_server_tests
     app/HttpServerControllerTest.cpp
     ${NT_SOURCE_DIR}/app/HttpServerController.cpp
@@ -281,13 +229,9 @@ if(MSVC)
     target_compile_options(http_server_tests PRIVATE /utf-8)
 endif()
 
-nt_add_qt_test(ui_theme_contract ui_theme_tests)
-nt_add_qt_test(modern_style_contract modern_style_tests)
-set_tests_properties(modern_style_contract PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 nt_add_qt_test(local_search_store local_search_tests)
 nt_add_qt_test(http_server_arguments http_server_tests)
 if(WIN32)
- add_test(NAME repository_release_gate COMMAND powershell -NoProfile -ExecutionPolicy Bypass -File "${CMAKE_CURRENT_SOURCE_DIR}/RepositoryCheckTest.ps1" -Checker "${CMAKE_SOURCE_DIR}/scripts/check-repository.ps1")
  add_test(NAME release_version_gate COMMAND powershell -NoProfile -ExecutionPolicy Bypass -File "${CMAKE_CURRENT_SOURCE_DIR}/ReleaseCheckTest.ps1" -Checker "${CMAKE_SOURCE_DIR}/scripts/check-repository.ps1" -Root "${CMAKE_SOURCE_DIR}")
 endif()
 

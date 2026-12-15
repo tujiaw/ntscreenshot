@@ -60,7 +60,6 @@ private slots:
 
 private:
 #ifdef NT_BUILD_CLIPBOARD_WINDOW_TEST
-    friend int runFavoriteAccountManagerRegression();
     friend int runClipboardQrCodeRegression();
 #endif
     enum class CaptureResult { Failed, Captured, IgnoredOwnChange };

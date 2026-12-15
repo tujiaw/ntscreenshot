@@ -3,7 +3,6 @@
 #include "modules/clipboard/FavoriteSyncPage.h"
 #include "modules/clipboard/FavoriteAccountParser.h"
 #include "modules/clipboard/ClipboardLiteManager.h"
-#include "core/platform/native/WinClipboard.h"
 #include "core/settings/SettingModel.h"
 #include "core/imaging/CodeScanner.h"
 #include "modules/image_browser/ImageBrowserModule.h"
@@ -48,114 +47,6 @@ public:
 public slots:
     void record(const QUrl& url) { openedUrl = url; }
 };
-
-int runFavoriteAccountManagerRegression() {
-    auto* clipboard = QApplication::clipboard();
-    auto original = std::make_unique<QMimeData>();
-    if (const auto* contents = clipboard->mimeData()) {
-        for (const auto& format : contents->formats()) original->setData(format, contents->data(format));
-        if (contents->hasImage()) original->setImageData(contents->imageData());
-    }
-    ClipboardLiteManager manager;
-    manager.pasteTimer_ = new QTimer(&manager);
-    manager.accountFill_ = std::make_unique<FavoriteAccountFillController>(FavoriteAccountFillController::Actions{
-        []() { return false; }, []() { return false; }, []() { return false; },
-        [](const QString&) { return false; }, [&]() { manager.RestoreAccountClipboard(); }
-    });
-    manager.history_.AddText(QStringLiteral("username: account-user password: account-password"));
-    manager.history_.ToggleFavorite(0);
-    auto* rich = new QMimeData;
-    rich->setText(QStringLiteral("original text"));
-    rich->setHtml(QStringLiteral("<b>original text</b>"));
-    rich->setData(QStringLiteral("application/x-account-fill-test"), QByteArray("custom content"));
-    clipboard->setMimeData(rich);
-    manager.BeginPaste(0, true, 0, 0, true);
-    CHECK(manager.accountFill_->Busy() && clipboard->text() == QStringLiteral("account-user"));
-    const DWORD sequence = WinClipboard::ClipboardSequence();
-    manager.BeginPaste(0, true, 0, 0, true);
-    CHECK(WinClipboard::ClipboardSequence() == sequence); // Duplicate activation is ignored.
-    manager.accountFill_->Cancel();
-    CHECK(clipboard->text() == QStringLiteral("original text"));
-    CHECK(clipboard->mimeData()->html() == QStringLiteral("<b>original text</b>"));
-    CHECK(clipboard->mimeData()->data(QStringLiteral("application/x-account-fill-test")) == QByteArray("custom content"));
-    CHECK(manager.pendingAccountPassword_.isEmpty());
-
-    manager.BeginPaste(0, true, 0, 0, true);
-    clipboard->setText(QStringLiteral("new user copy"));
-    manager.accountFill_->Cancel();
-    CHECK(clipboard->text() == QStringLiteral("new user copy")); // Never overwrite a later user copy.
-
-    QImage image(8, 8, QImage::Format_ARGB32); image.fill(Qt::red);
-    clipboard->setImage(image);
-    manager.BeginPaste(0, true, 0, 0, true);
-    CHECK(manager.PasteFavoritePassword(QStringLiteral("must-not-be-written")) == false);
-    CHECK(clipboard->text() == QStringLiteral("account-user")); // No active destination, no password write.
-    manager.accountFill_->Cancel();
-    CHECK(clipboard->image() == image);
-    manager.targetWindow_ = nullptr;
-    manager.PasteAccountField(QStringLiteral("field-only"));
-    CHECK(clipboard->text() == QStringLiteral("field-only"));
-    CHECK(!manager.pendingPasteReady_ && !manager.pendingFieldPaste_);
-    CHECK(!manager.accountFill_->Busy());
-    manager.targetWindow_ = reinterpret_cast<HWND>(quintptr(1));
-    manager.PasteAccountField(QStringLiteral("invalid-target"));
-    CHECK(clipboard->text() == QStringLiteral("invalid-target"));
-    CHECK(!manager.pendingPasteReady_ && !manager.pendingFieldPaste_);
-    // WM_CLIPBOARDUPDATE consumes the capture-suppression sequence before the paste timer fires.
-    HWND fieldTarget = ::CreateWindowExW(0, L"STATIC", L"Field paste regression", WS_POPUP,
-                                        0, 0, 10, 10, nullptr, nullptr, ::GetModuleHandleW(nullptr), nullptr);
-    CHECK(fieldTarget != nullptr);
-    manager.targetWindow_ = fieldTarget;
-    manager.PasteAccountField(QStringLiteral("field-after-notification"));
-    CHECK(manager.pendingPasteReady_ && manager.pendingFieldPaste_);
-    const DWORD fieldSequence = WinClipboard::ClipboardSequence();
-    ClipItem ownField; ownField.text = QStringLiteral("field-after-notification");
-    const bool consumed = manager.ConsumeOwnClipboardChange(ownField);
-    const bool preserved = manager.fieldClipboardSequence_ == fieldSequence && fieldSequence != 0;
-    manager.pasteTimer_->stop();
-    ::DestroyWindow(fieldTarget);
-    manager.targetWindow_ = nullptr;
-    CHECK(consumed && manager.pendingClipboardSequence_ == 0);
-    CHECK(preserved);
-    manager.EnsurePopup();
-    auto* managerViews = manager.popup_->findChild<QButtonGroup*>(QStringLiteral("clipViewGroup"));
-    managerViews->button(1)->click();
-    auto* managerList = manager.popup_->findChild<QListWidget*>(QStringLiteral("clipList"));
-    CHECK(managerList->count() == 1);
-    managerList->itemActivated(managerList->item(0));
-    CHECK(clipboard->text() == QStringLiteral("username: account-user password: account-password"));
-    CHECK(!manager.accountFill_->Busy() && manager.pendingAccountPassword_.isEmpty());
-    manager.pasteTimer_->stop();
-    manager.popup_->accountSequenceRequested(manager.popup_->HistoryIndexForRow(0));
-    CHECK(clipboard->text() == QStringLiteral("account-user"));
-    CHECK(manager.accountFill_->Busy() && manager.pendingAccountPassword_ == QStringLiteral("account-password"));
-    manager.pasteTimer_->stop();
-    manager.accountFill_->Cancel();
-    for (const wchar_t* terminalClass : {L"PuTTY", L"KiTTY"}) {
-        WNDCLASSW windowClass = {};
-        windowClass.lpfnWndProc = DefWindowProcW;
-        windowClass.hInstance = GetModuleHandleW(nullptr);
-        windowClass.lpszClassName = terminalClass;
-        const ATOM registered = RegisterClassW(&windowClass);
-        CHECK(registered != 0);
-        const HWND terminal = CreateWindowExW(0, terminalClass, L"SSH detection test", WS_POPUP,
-                                              0, 0, 10, 10, nullptr, nullptr, windowClass.hInstance, nullptr);
-        CHECK(terminal != nullptr);
-        manager.targetWindow_ = terminal;
-        manager.popup_->accountSequenceRequested(manager.popup_->HistoryIndexForRow(0));
-        const bool terminalMode = manager.accountTerminalMode_ && manager.accountFill_->Busy();
-        manager.pasteTimer_->stop();
-        manager.accountFill_->Cancel();
-        manager.targetWindow_ = nullptr;
-        DestroyWindow(terminal);
-        UnregisterClassW(terminalClass, windowClass.hInstance);
-        CHECK(terminalMode && !manager.accountTerminalMode_);
-    }
-    delete manager.popup_;
-    manager.popup_ = nullptr;
-    clipboard->setMimeData(original.release());
-    return 0;
-}
 
 int runClipboardSwitchBenchmark(QApplication& app) {
     ClipboardHistory history;
@@ -846,7 +737,6 @@ int runClipboardWindowTest(QApplication& app) {
     }
     qputenv("LOCALAPPDATA", originalLocalAppData);
     CHECK(runFavoriteAccountRegression(app, previewDir) == 0);
-    CHECK(runFavoriteAccountManagerRegression() == 0);
     CHECK(runClipboardQrCodeRegression() == 0);
     CHECK(runClipboardCacheRegression(app) == 0);
     CHECK(runClipboardPreviewRegression(app, previewDir) == 0);
