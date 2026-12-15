@@ -4,6 +4,18 @@ All notable changes will be documented in this file. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.2.7] - 2026-12-15
+
+### Added
+
+- Added stamps, a highlighter, floating tool pickers, and Shift-constrained circles to screenshot annotations.
+
+### Fixed
+
+- Improved magnifier rendering and information alignment, restored screenshot shortcuts, and remembered the last drawing shape.
+- Improved long screenshot safeguards and OCR error messages.
+- Excluded test harness entry points from release binaries.
+
 ## [0.2.6] - 2026-11-21
 
 ### Changed
