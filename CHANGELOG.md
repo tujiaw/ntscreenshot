@@ -4,6 +4,18 @@ All notable changes will be documented in this file. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.2.9] - 2026-12-16
+
+### Changed
+
+- Reorganized magnifier mode, color, and position rows, defaulted to RGB, and kept its width stable when switching color formats.
+- Remember the last selected annotation shape across capture panels within the same session.
+
+### Fixed
+
+- Activate and focus the screenshot overlay on first capture and when reopening it so keyboard shortcuts work without a mouse click.
+- Updated English translations for the magnifier labels.
+
 ## [0.2.8] - 2026-12-15
 
 ### Changed
