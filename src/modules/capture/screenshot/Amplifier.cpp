@@ -53,11 +53,8 @@ QString AmplifierWidget::getCursorPointColor() const
 
 QString AmplifierWidget::modeText(bool smart) const
 {
-    // Keep the existing translations; render their shortcut as a separate keycap.
-    QString text = smart ? QCoreApplication::translate("App", "模式: 智能吸附 [ALT]")
-                         : QCoreApplication::translate("App", "模式: 窗口检测 [ALT]");
-    text.remove(QStringLiteral(" [ALT]"));
-    return text;
+    return smart ? QCoreApplication::translate("App", "智能吸附")
+                 : QCoreApplication::translate("App", "窗口检测");
 }
 
 void AmplifierWidget::updateMetrics()
@@ -65,15 +62,15 @@ void AmplifierWidget::updateMetrics()
     const QFontMetrics metrics(infoFont(this));
     const int padding = Util::scaleSize(ContentPadding);
     const int gap = Util::scaleSize(RowGap);
-    const int swatchSize = Util::scaleSize(12);
-    const int keyWidth = metrics.horizontalAdvance(QStringLiteral("ALT")) + Util::scaleSize(8);
-    int contentWidth = qMax(Util::scaleSize(ImageSize.width() * Multiple),
-                           metrics.horizontalAdvance(QStringLiteral("RGB(255, 255, 255)")) + swatchSize + gap * 2);
+    const int labelWidth = qMax(metrics.horizontalAdvance(QCoreApplication::translate("App", "坐标")),
+                               qMax(metrics.horizontalAdvance(QCoreApplication::translate("App", "模式")),
+                                    qMax(metrics.horizontalAdvance(QStringLiteral("RGB")),
+                                         metrics.horizontalAdvance(QStringLiteral("HEX")))));
+    const int labelInset = labelWidth + Util::scaleSize(6);
+    const int keyWidth = metrics.horizontalAdvance(QStringLiteral("Alt")) + Util::scaleSize(8);
+    int contentWidth = Util::scaleSize(ImageSize.width() * Multiple);
     contentWidth = qMax(contentWidth, qMax(metrics.horizontalAdvance(modeText(false)),
-                                          metrics.horizontalAdvance(modeText(true))) + keyWidth + gap * 2);
-    const QPoint globalPosition = QCursor::pos();
-    contentWidth = qMax(contentWidth, metrics.horizontalAdvance(
-        QStringLiteral("X %1   Y %2").arg(globalPosition.x()).arg(globalPosition.y())));
+                                          metrics.horizontalAdvance(modeText(true))) + keyWidth + gap * 2 + labelInset);
     imageHeight_ = Util::scaleSize(ImageSize.height() * Multiple);
     rowHeight_ = qMax(metrics.height(), Util::scaleSize(16));
     const QSize cardSize(contentWidth + 2 * padding,
@@ -171,37 +168,37 @@ void AmplifierWidget::paintEvent(QPaintEvent*)
     const int left = padding;
     const int contentWidth = width() - 2 * padding;
     int y = preview.y() + preview.height() + padding;
-    const QPoint globalPosition = QCursor::pos();
-    painter.setPen(Qt::white);
-    painter.drawText(QRect(left, y, contentWidth, rowHeight_), Qt::AlignLeft | Qt::AlignVCenter,
-                     QStringLiteral("X %1   Y %2").arg(globalPosition.x()).arg(globalPosition.y()));
-    y += rowHeight_ + gap;
-
-    const int swatchSize = Util::scaleSize(12);
-    const QString colorText = getCursorPointColor();
-    const int colorTextWidth = painter.fontMetrics().horizontalAdvance(colorText);
-    const int colorInset = swatchSize + 2 * gap;
-    const int colorLeft = left;
-    const QRectF swatch(colorLeft, y + (rowHeight_ - swatchSize) / 2.0, swatchSize, swatchSize);
-    painter.setPen(QPen(border, 1));
-    painter.setBrush(cursorPointColor_);
-    painter.drawRoundedRect(swatch, Util::scaleSize(4), Util::scaleSize(4));
-    painter.setPen(Qt::white);
-    painter.drawText(QRect(colorLeft + colorInset, y, colorTextWidth, rowHeight_),
-                     Qt::AlignLeft | Qt::AlignVCenter, colorText);
-    y += rowHeight_ + gap;
-
-    const int keyWidth = painter.fontMetrics().horizontalAdvance(QStringLiteral("ALT")) + Util::scaleSize(8);
+    const int keyWidth = painter.fontMetrics().horizontalAdvance(QStringLiteral("Alt")) + Util::scaleSize(8);
     const QString mode = modeText(useOpenCVMode_);
     const int modeWidth = painter.fontMetrics().horizontalAdvance(mode);
-    const int modeLeft = left;
-    const QRectF keycap(modeLeft + modeWidth + 2 * gap, y, keyWidth, rowHeight_);
+    const int modeLeft = left + contentWidth - keyWidth - 2 * gap - modeWidth;
+    painter.setPen(Qt::white);
+    painter.drawText(QRect(left, y, contentWidth, rowHeight_), Qt::AlignLeft | Qt::AlignVCenter,
+                     QCoreApplication::translate("App", "模式"));
+    const QRectF keycap(left + contentWidth - keyWidth, y, keyWidth, rowHeight_);
     painter.setPen(QPen(border, 1));
     painter.setBrush(keyBackground);
     painter.drawRoundedRect(keycap, Util::scaleSize(5), Util::scaleSize(5));
     painter.setPen(Qt::white);
-    painter.drawText(keycap, Qt::AlignCenter, QStringLiteral("ALT"));
+    painter.drawText(keycap, Qt::AlignCenter, QStringLiteral("Alt"));
     painter.drawText(QRect(modeLeft, y, modeWidth, rowHeight_), Qt::AlignLeft | Qt::AlignVCenter, mode);
+    y += rowHeight_ + gap;
+
+    const QString colorText = isRgbColor_
+        ? QStringLiteral("%1,%2,%3").arg(cursorPointColor_.red())
+              .arg(cursorPointColor_.green()).arg(cursorPointColor_.blue())
+        : getCursorPointColor();
+    painter.drawText(QRect(left, y, contentWidth, rowHeight_), Qt::AlignLeft | Qt::AlignVCenter,
+                     isRgbColor_ ? QStringLiteral("RGB") : QStringLiteral("HEX"));
+    painter.drawText(QRect(left, y, contentWidth, rowHeight_),
+                     Qt::AlignRight | Qt::AlignVCenter, colorText);
+    y += rowHeight_ + gap;
+
+    const QPoint globalPosition = QCursor::pos();
+    painter.drawText(QRect(left, y, contentWidth, rowHeight_), Qt::AlignLeft | Qt::AlignVCenter,
+                     QCoreApplication::translate("App", "坐标"));
+    painter.drawText(QRect(left, y, contentWidth, rowHeight_), Qt::AlignRight | Qt::AlignVCenter,
+                     QStringLiteral("%1,%2").arg(globalPosition.x()).arg(globalPosition.y()));
     painter.setClipping(false);
     painter.setPen(QPen(border, 1));
     painter.setBrush(Qt::NoBrush);

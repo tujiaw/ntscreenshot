@@ -51,6 +51,7 @@ public:
     void setPinGlobalKey(const QString &key) const;
     void setRgbColor(bool yes) const;
     void setBackgroundColorAlpha(int alpha);
+    void activateForCapture();
 
 signals:
     void sigReopen();

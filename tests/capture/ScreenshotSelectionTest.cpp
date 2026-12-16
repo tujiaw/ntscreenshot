@@ -181,6 +181,14 @@ int runStampAnnotationTest(QApplication& app) {
         shapes->click(); app.processEvents();
         check(shapes->isChecked() && panel.drawer()->mode().shape() == DrawMode::Highlighter,
               "shape button restores the last shape after cancellation without choosing again");
+        {
+            QWidget nextCanvas;
+            DrawPanel nextPanel(nullptr, &nextCanvas, &nextCanvas);
+            auto* nextShapes = nextPanel.findChild<QPushButton*>(QStringLiteral("DrawPanelShapesButton"));
+            nextShapes->click();
+            check(nextPanel.drawer()->mode().shape() == DrawMode::Highlighter,
+                  "new panels restore the last shape selected in this process");
+        }
         choose(0);
         shapes->click(); app.processEvents();
         check(shapes->isChecked() && !stamp->isChecked()
@@ -352,6 +360,7 @@ int runScreenshotSelectionTest(QApplication& app) {
         return runScreenshotAutoSaveTest(app);
     app.setApplicationName(QStringLiteral("ntscreenshot-selection-test"));
     if (runStampAnnotationTest(app) != 0) return 1;
+    if (qEnvironmentVariableIsSet("NTSCREENSHOT_ANNOTATION_TEST")) return 0;
     app.setQuitOnLastWindowClosed(false);
     QSettings clean(Util::getConfigPath(), QSettings::IniFormat);
     clean.setValue(QStringLiteral("AUTO_PIN"), false);

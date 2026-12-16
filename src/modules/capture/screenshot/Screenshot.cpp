@@ -143,7 +143,6 @@ ScreenshotWidget::ScreenshotWidget(WindowManager* windowManager, QWidget *parent
 	setMouseTracking(true);
     // 强制焦点，防止放大镜等子窗口抢走键盘事件导致 ESC 失效
     setFocusPolicy(Qt::StrongFocus);
-    setFocus();
 	// 更新鼠标的位置
     mouseUpdateTimer_ = new QTimer(this);
     mouseUpdateTimer_->setSingleShot(true);
@@ -172,6 +171,8 @@ ScreenshotWidget::ScreenshotWidget(WindowManager* windowManager, QWidget *parent
     // propagate to this widget. Keep picking shortcuts scoped to this overlay.
     qApp->installEventFilter(this);
 
+    activateForCapture();
+
 	qDebug() << "ScreenshotWidget init";
 }
 
@@ -179,6 +180,16 @@ ScreenshotWidget::~ScreenshotWidget(void)
 {
 	qApp->removeEventFilter(this);
 	qDebug() << "ScreenshotWidget destory";
+}
+
+void ScreenshotWidget::activateForCapture()
+{
+    raise();
+    // Z-order and QWidget focus alone do not make a background tray process
+    // the Windows foreground application on its first capture.
+    Util::setForegroundWindow(this);
+    activateWindow();
+    setFocus(Qt::ShortcutFocusReason);
 }
 
 void ScreenshotWidget::pin() const

@@ -1177,13 +1177,21 @@ Please choose another key combination.</translation>
     </message>
     <message>
       <location filename="../../modules/capture/screenshot/Amplifier.cpp" line="186" />
-      <source>模式: 智能吸附 [ALT]</source>
-      <translation>Mode: Smart [ALT]</translation>
+      <source>智能吸附</source>
+      <translation>Smart</translation>
     </message>
     <message>
       <location filename="../../modules/capture/screenshot/Amplifier.cpp" line="186" />
-      <source>模式: 窗口检测 [ALT]</source>
-      <translation>Mode: Window detection [ALT]</translation>
+      <source>窗口检测</source>
+      <translation>Window detection</translation>
+    </message>
+    <message>
+      <source>坐标</source>
+      <translation>Position</translation>
+    </message>
+    <message>
+      <source>模式</source>
+      <translation>Mode</translation>
     </message>
     <message>
       <location filename="../../modules/capture/annotation/DrawPanel.cpp" line="134" />

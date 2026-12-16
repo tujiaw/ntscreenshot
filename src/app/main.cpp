@@ -24,6 +24,9 @@
 #include <QStandardPaths>
 #ifdef NT_BUILD_SELECTION_TEST
 int runScreenshotSelectionTest(QApplication& app);
+#ifdef Q_OS_WIN
+int runScreenshotForegroundFixture();
+#endif
 #endif
 #ifdef NT_BUILD_CLIPBOARD_WINDOW_TEST
 int runClipboardWindowTest(QApplication& app);
@@ -38,6 +41,10 @@ int runImageBrowserTest(QApplication& app);
 
 int main(int argc, char *argv[])
 {
+#if defined(NT_BUILD_SELECTION_TEST) && defined(Q_OS_WIN)
+    if (argc == 2 && QByteArray(argv[1]) == "--screenshot-foreground-fixture")
+        return runScreenshotForegroundFixture();
+#endif
     qInfo() << "main: entry, pid =" << QCoreApplication::applicationPid();
     MiniDump::EnableAutoDump();
     qInstallMessageHandler(myMessageOutput);

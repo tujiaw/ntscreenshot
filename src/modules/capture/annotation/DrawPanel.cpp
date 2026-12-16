@@ -54,6 +54,7 @@ constexpr int CopyButtonContentPadding = 42;
 constexpr int PopupPadding = 8;
 constexpr int PopupGap = 4;
 constexpr int PopupOptionHeight = 30;
+DrawMode::Shape lastSelectedShape = DrawMode::Arrow;
 
 class ToolPopup : public QFrame {
 public:
@@ -466,6 +467,12 @@ void DrawPanel::setupButtonsAndLayout(bool hasParent)
     pbShapes_->setObjectName(QStringLiteral("DrawPanelShapesButton"));
     pbShapes_->setCheckable(true);
     lastShapeButton_ = pbArrow;
+    for (const auto& entry : btns_) {
+        if (entry.second.shape() == lastSelectedShape) {
+            lastShapeButton_ = entry.first;
+            break;
+        }
+    }
     setupShapePopup({pbArrow, pbRectangle, pbPolyLine, pbLine, pbEllipse, pbHighlighter});
     pbEllipse->setToolTip(QCoreApplication::translate("App", "椭圆（按住 Shift 绘制正圆）"));
 
@@ -879,6 +886,12 @@ void DrawPanel::onShapeBtnClicked(QAbstractButton* btn)
     shapePopup_->hide();
     if (btn->parentWidget() == shapePopup_) {
         lastShapeButton_ = btn;
+        for (const auto& entry : btns_) {
+            if (entry.first == btn) {
+                lastSelectedShape = entry.second.shape();
+                break;
+            }
+        }
         btn->setChecked(true);
     }
     const bool pickerWasVisible = stampPicker_->isVisible();

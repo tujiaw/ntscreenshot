@@ -52,9 +52,7 @@ void CaptureModule::openScreenshot()
     qInfo() << "CaptureModule::openScreenshot";
     if (screenshot_) {
         if (screenshot_->isVisible()) {
-            screenshot_->raise();
-            screenshot_->activateWindow();
-            screenshot_->setFocus(Qt::ShortcutFocusReason);
+            screenshot_->activateForCapture();
             return;
         }
         screenshot_.reset();
